@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>バドミントン ハンデ抽選</title>
+<meta name="claude:search" content="バドミントンの試合のハンデをランダムで決める抽選アプリ。シングルスとダブルスに対応。選手の男女・学年、または名簿の名前と持ちハンデを選んでボタンを押すと、開始点と特別ルールが決まる。緑のコートに大きな得点が表示される。ハンデルーレット、ハンデメーカー。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1f18);--ink:light-dark(#10241c,#f1f7f3);--court:light-dark(#0b7a4b,#0a5c3a);--line:light-dark(#b9c9c0,#3f5f51);--on:light-dark(#10241c,#f1f7f3);--onink:light-dark(#fff,#10241c);--hit:#ffe14a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+h1,h2,.num,#go{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400}
+main{max-width:860px;margin:auto;padding:16px 16px 40px}
+button{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border:1.5px solid var(--line);background:none;border-radius:8px;cursor:pointer;padding:4px}
+button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on);font-weight:700}
+:focus-visible{outline:3px solid #e0a800;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--court);color:#fff;padding:14px 16px 18px}
+.top>div{max-width:828px;margin:auto}
+h1{font-size:clamp(22px,6vw,36px);line-height:1.1;margin:0 0 12px}
+.court{position:relative;display:grid;grid-template-columns:1fr 1fr;border:3px solid #fff;height:clamp(170px,34vw,270px)}
+.court::before{content:"";position:absolute;inset:9% 0;border-block:2px solid #ffffff80;pointer-events:none}
+.court::after{content:"";position:absolute;inset:-9px auto -9px 50%;width:6px;margin-left:-3px;background:#fff;border-radius:3px}
+.half{position:relative;display:grid;place-content:center;text-align:center;padding:0 12px}
+.half::before{content:"";position:absolute;inset:0 30% 0 auto;border-left:2px solid #ffffff60}
+.half+.half::before{inset:0 auto 0 30%}
+.half>*{position:relative}
+.half b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:pre;line-height:1.35}
+.num{font-size:clamp(64px,19vw,132px);line-height:1.05}
+.half.up .num{color:var(--hit)}
+#rule{background:#fff;color:#10241c;margin-top:16px;padding:12px 14px;border-radius:8px;min-height:92px}
+#rule b{display:block;font-size:18px;line-height:1.4}#rule span{font-size:14px}
+</style>
+<div class="top"><div>
+<h1>バドミントン ハンデ抽選</h1>
+<div class="court"><div class="half" id="h0"><b></b><span class="num">0</span></div><div class="half" id="h1"><b></b><span class="num">0</span></div></div>
+<div id="rule" aria-live="polite"></div>
+</div></div>
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px;align-content:start}
+legend{font-weight:700;padding:0 0 4px}
+.pl{display:grid;gap:8px}.pl+.pl{border-top:1.5px solid var(--line);padding-top:14px;margin-top:6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
+.who{margin:0;font-weight:700}
+select{font:inherit;font-size:16px;color:inherit;width:100%;height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 6px}
+.fix{margin:0;min-height:44px;display:grid;place-content:center;border:1.5px dashed var(--line);border-radius:8px}.box{display:grid;gap:8px}
+#go{width:100%;min-height:64px;font-size:22px;background:var(--hit);color:#10241c;border:0;margin:18px 0}
+#go:active{transform:translateY(2px)}#go:disabled{opacity:.6}
+.opt{display:grid;gap:12px}.opt p,.small{margin:0;font-size:14px}
+h2{font-size:19px;margin:28px 0 8px}
+ol{list-style:none;margin:0 0 12px;padding:0}li{border-top:1.5px solid var(--line);padding:9px 0}li b{display:block}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+<main>
+<div class="seg" id="fmt" style="margin-bottom:16px"></div>
+<div class="opt" style="margin-bottom:16px"><div id="how"><p>決め方</p><div class="seg" id="mode"></div><p id="modeNote" style="margin-top:6px"></p></div></div>
+<div class="two" id="players"></div>
+<button id="go">ハンデを抽選する</button>
+<div class="opt">
+<div><p>試合の点数</p><div class="seg" id="max"></div></div>
+<div><p>特別ルール</p><div class="seg" id="sp"></div></div>
+</div>
+<h2>抽選の記録</h2>
+<ol id="log"></ol>
+<div class="act"><button id="copy">最新の結果をコピー</button><button id="undo">最新の1件を消す</button></div>
+<p class="small" style="margin-top:12px">記録はこの端末の中だけに保存されます。「男女・学年」は、全員が中学から始めた前提で計算しています。ハンデの点数は公式基準ではなく目安です。強打で相手の顔付近をねらわないようにしましょう。ダブルスでは、ペアどうしのラケットの接触にも注意してください。</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),KEY='bad-handi-1';
+// f: 種目（s=シングルスだけ, d=ダブルスだけ, なし=両方）
+// w: ルールの重さ。重いほど開始点を減らす / t: 対象（s=ハンデを背負う側, all=2人とも）
+const RULES=[
+{w:0,t:'all',x:'サーブはショートサーブだけ'},
+{w:0,t:'all',x:'ドロップで決めたら2点'},
+{w:0,t:'all',x:'ラリーが10回続いたら、決めた人に2点'},
+{w:0,t:'all',x:'ヘアピンで決めたら2点'},
+{w:1,t:'s',x:'スマッシュは1ラリーに1本まで'},
+{w:1,t:'s',x:'ジャンピングスマッシュ禁止'},
+{w:1,t:'s',f:'s',x:'サーブはロングサーブだけ'},
+{w:1,t:'s',x:'連続得点は3点まで。3連続したら相手に1点'},
+{w:2,t:'s',x:'スマッシュ禁止'},
+{w:2,t:'s',f:'s',x:'守るコートがダブルスの横幅になる'},
+{w:2,t:'s',x:'相手コートの後ろ半分だけをねらう'},
+{w:3,t:'s',x:'相手コートの半面（左右どちらか）だけをねらう'},
+{w:0,t:'all',f:'d',x:'1点取るごとに、ペアの前衛と後衛を交代'},
+{w:0,t:'all',f:'d',x:'ペアの2人とも打ってから決めたら2点'},
+{w:1,t:'s',f:'d',x:'スマッシュを打てるのはペアの1人だけ'},
+{w:2,t:'s',f:'d',x:'ペアで必ず交互に打つ'}];
+// 名簿: [名前, 学年, 参考の持ちハンデ, 性別]（成長カルテの技術8項目から計算。2026/12/17）
+const ROSTER=[['小杉 優花',2,8,'f'],['後藤 優鶴',2,11,'f'],['今 悠人',2,1,'m'],['佐藤 麟太郎',2,20,'m'],['篠田 崇翔',2,6,'m'],['髙橋 蒼生',2,1,'m'],['中村 妃茉里',2,9,'f'],['乳井 咲',2,1,'m'],['乳井 陽',2,0,'m'],['橋場 妃七多',2,7,'f'],['宮下 航八',2,2,'m'],['吉田 結希',2,10,'f'],['工藤 楓花',1,13,'f'],['田中 葵唯',1,13,'m'],['永澤 寿羽也',1,9,'m'],['中林 悠馬',1,5,'m'],['橋場 湊',1,8,'m'],['別府 楓',1,13,'f'],['本間 清夏',1,13,'f'],['峯 伶華',1,13,'f'],['峰崎 宏翔',1,18,'m'],['宮崎 煌斗',1,10,'m'],['千葉 春翔',1,11,'m'],['上田 希來',1,16,'f']];
+const who=w=>ROSTER.find(r=>r[0]==w);
+const def={v:6,adj:{},p:[{s:'f',g:2},{s:'m',g:2},{s:'f',g:2},{s:'m',g:2}],fmt:'s',mode:'own',max:21,sp:1,log:[],cur:null};
+// 以前の保存データ（2人分）には、ペアの2人を補う
+const fill=v=>({...structuredClone(def),...v,...(v.v>=6?{}:{v:6,mode:'own'}),p:def.p.map((d,i)=>({s:v.p[i]?.s||d.s,g:v.p[i]?.g||d.g,h:v.p[i]?.h??10,w:who(v.p[i]?.w)?v.p[i].w:''}))});
+let S=fill(def),busy=false;
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.p)S=fill(v)}catch(e){}
+// 選手番号: 左のコート=0と2、右のコート=1と3（2と3はダブルスのペア）
+const dbl=()=>S.fmt=='d',team=i=>dbl()?[i,i+2]:[i];
+const ph=i=>(dbl()?'ACBD':'AB')[i]+'さん';
+const names1=i=>S.p[i].w||ph(i);
+const names=i=>team(i).map(names1);
+const own=()=>S.mode=='own';
+const tag=p=>own()?(p.w?'中'+who(p.w)[1]:'持ち'+p.h):'中'+p.g+(p.s=='m'?'男子':'女子');
+const avg=i=>team(i).reduce((a,j)=>a+power(S.p[j]),0)/team(i).length;
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+// 全員が中学から始めた前提。1学年の差=3点、男子は学年ごとに3・5・6点
+// 持ちハンデ: 部で一番強い選手を0とした点差。大きいほど多くもらえる
+const power=p=>own()?-p.h:p.g*3+(p.s=='m'?[3,5,6][p.g-1]:0);
+function decide(){
+  const k=S.max/21,d=avg(0)-avg(1),pool=RULES.filter(r=>!r.f||r.f==S.fmt),gap=Math.abs(d);
+  let strong=d>0?0:d<0?1:rnd(2),pt,rule=null;
+  if(S.mode!='wild'){
+    if(S.sp)rule=pick(pool.filter(r=>gap<3?r.w==0:gap<8?r.w<=2:r.w>=1));
+    pt=Math.max(0,gap+(own()?rnd(3)-1:rnd(5)-2)-(rule?rule.w:0));
+    if(gap&&gap<3)pt=Math.max(1,pt);
+  }else{strong=rnd(2);pt=rnd(11);if(S.sp)rule=pick(pool)}
+  pt=Math.min(Math.floor(S.max/2),Math.round(pt*k));
+  const score=[0,0];score[1-strong]=pt;
+  return{score,max:S.max,fmt:S.fmt,nl:[names(0),names(1)],names:[0,1].map(i=>names(i).join('・')),tags:[0,1].map(i=>team(i).map(j=>tag(S.p[j])).join('・')),
+    rule:rule?(rule.t=='all'?(dbl()?'両ペア：':'2人とも：'):names(strong).join('・')+(dbl()?'ペア：':'：'))+rule.x:'特別ルールなし'};
+}
+const line=r=>r.names.map((n,i)=>n+'（'+r.tags[i]+'）').join(' 対 ');
+const res=r=>r.score[0]+' － '+r.score[1]+' から開始、'+r.max+'点先取';
+const btn=(k,v,t,on)=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function court(sc,nm){[0,1].forEach(i=>{const h=$('h'+i);h.children[0].textContent=[].concat(nm[i]).join('\n');h.children[1].textContent=sc[i];h.classList.toggle('up',sc[i]>0)})}
+function show(a,b){const r=$('rule');r.textContent='';const x=document.createElement('b'),y=document.createElement('span');x.textContent=a;y.textContent=b;r.append(x,y)}
+function result(){const r=S.cur;if(r){court(r.score,r.nl||r.names);show(r.rule,line(r)+'／'+res(r))}else{court([0,0],[names(0),names(1)]);show('選手を選んで抽選しよう','開始点と特別ルールが決まります')}}
+const all=()=>[...team(0),...team(1)];
+function build(){const seen=[];all().forEach(i=>{const p=S.p[i];if(p.w&&seen.includes(p.w))p.w='';seen.push(p.w)});$('players').innerHTML=[0,1].map(c=>`<fieldset><legend>${c?'右のコート':'左のコート'}</legend>${team(c).map(i=>`<div class="pl">
+<p class="who">${ph(i)}</p>
+<select id="w${i}" aria-label="${ph(i)}の名前"></select><div class="box" id="x${i}"></div></div>`).join('')}</fieldset>`).join('');}
+function controls(){
+  $('fmt').innerHTML=btn('fmt','s','シングルス',!dbl())+btn('fmt','d','ダブルス',dbl());
+  all().forEach(i=>{const p=S.p[i],used=all().filter(j=>j!=i).map(j=>S.p[j].w);
+    $('w'+i).innerHTML='<option value="">名前を選ぶ</option>'+[2,1].map(g=>`<optgroup label="${g}年">`+ROSTER.filter(x=>x[1]==g).map(x=>`<option${used.includes(x[0])?' disabled':''}${x[0]==p.w?' selected':''}>${x[0]}</option>`).join('')+'</optgroup>').join('');
+    $('x'+i).innerHTML=own()?`<select id="q${i}" aria-label="${names1(i)}の持ちハンデ">`+Array.from({length:26},(_,n)=>`<option value="${n}"${n==p.h?' selected':''}>ハンデ ${n}</option>`).join('')+'</select>'
+      :p.w?`<p class="fix">${tag(p)}</p>`
+      :'<div class="seg">'+btn('s'+i,'f','女子',p.s=='f')+btn('s'+i,'m','男子',p.s=='m')+'</div><div class="seg">'+[1,2,3].map(g=>btn('g'+i,g,'中'+g,p.g==g)).join('')+'</div>'});
+  $('mode').innerHTML=btn('mode','own','持ちハンデ',own())+btn('mode','fair','男女・学年',S.mode=='fair')+btn('mode','wild','完全ランダム',S.mode=='wild');
+  $('modeNote').textContent=own()?(dbl()?'ペア2人の平均':'2人の持ちハンデ')+'の差から、前後1点で抽選します。名前を選ぶと参考のハンデが入ります。直した数字は次回も使われます。':S.mode=='fair'?(dbl()?'ペア2人の平均':'男女・学年')+'から目安を出し、その前後で抽選します。':'男女や学年に関係なく、どちらが有利になるかも運しだいです。';
+  $('max').innerHTML=[11,15,21].map(m=>btn('max',m,m+'点',S.max==m)).join('');
+  $('sp').innerHTML=btn('sp',1,'あり',S.sp==1)+btn('sp',0,'なし',S.sp==0)}
+function log(){const o=$('log');o.textContent='';
+  if(!S.log.length){const l=document.createElement('li');l.textContent='まだ記録はありません。';o.append(l)}
+  S.log.forEach(r=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=line(r);l.append(b,res(r)+'／'+r.rule);o.append(l)});
+  $('copy').disabled=$('undo').disabled=!S.log.length}
+function changed(){S.cur=null;save();result()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||busy)return;
+  const k=b.dataset.k,v=b.dataset.v;
+  if(/^s\d/.test(k))S.p[k[1]].s=v;else if(k[0]=='g')S.p[k[1]].g=+v;else S[k]=k=='mode'||k=='fmt'?v:+v;
+  if(k=='fmt')build();
+  controls();changed();document.querySelector(`[data-k="${k}"][data-v="${v}"]`).focus({preventScroll:true})});
+document.addEventListener('change',e=>{const m=/^([wq])(\d)$/.exec(e.target.id);if(!m)return;
+  const p=S.p[m[2]],v=e.target.value;
+  if(m[1]=='w'){p.w=v;const x=who(v);if(x){p.g=x[1];p.s=x[3];p.h=S.adj[v]??x[2]}else p.h=10}
+  else{p.h=+v;if(p.w)S.adj[p.w]=p.h}
+  controls();changed();$(e.target.id).focus({preventScroll:true})});
+function finish(r){S.cur=r;S.log=[r,...S.log].slice(0,20);busy=false;lock(false);save();result();log()}
+function lock(x){$('go').disabled=x;document.querySelectorAll('#players select').forEach(e=>e.disabled=x)}
+$('go').onclick=()=>{if(busy)return;busy=true;lock(true);const r=decide();
+  scrollTo({top:0,behavior:'auto'});
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return finish(r);
+  let n=0;const top=Math.floor(S.max/2)+1;show('抽選中…','');
+  const t=setInterval(()=>{if(++n>16){clearInterval(t);return finish(r)}court(rnd(2)?[rnd(top),0]:[0,rnd(top)],r.nl)},80)};
+$('undo').onclick=()=>{S.log.shift();S.cur=null;save();result();log()};
+$('copy').onclick=async()=>{const r=S.log[0],b=$('copy');try{await navigator.clipboard.writeText('【ハンデ】'+line(r)+'\n'+res(r)+'\n'+r.rule);b.textContent='コピーしました'}catch(e){b.textContent='コピーできませんでした'}setTimeout(()=>b.textContent='最新の結果をコピー',1800)};
+function start(d){if(d&&d.p)S=fill(d);build();controls();result();log()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}</script></body></html>
